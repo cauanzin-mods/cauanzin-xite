@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Auxílio FF</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+html,body{
+  margin:0;
+  height:100%;
+  font-family:Arial;
+  color:#fff;
+  overflow:hidden;
+}
+
+video{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  z-index:-2;
+}
+
+.overlay{
+  position:fixed;
+  inset:0;
+  background:#000000aa;
+  z-index:-1;
+}
+
+.card{
+  max-width:360px;
+  margin:auto;
+  position:relative;
+  top:50%;
+  transform:translateY(-50%);
+  background:#0b0f1a;
+  padding:22px;
+  border-radius:18px;
+  box-shadow:0 0 35px #7c3aed;
+}
+
+input,button{
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  border:none;
+  border-radius:8px;
+}
+
+input{background:#020617;color:#fff}
+
+button{
+  background:linear-gradient(135deg,#a855f7,#6366f1);
+  color:#fff;
+  font-weight:bold;
+}
+
+.funcao{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  background:#020617;
+  padding:10px;
+  border-radius:8px;
+  margin-top:8px;
+}
+
+.toggle{
+  padding:5px 14px;
+  border-radius:20px;
+  background:#ef4444;
+  font-size:12px;
+}
+.on{background:#22c55e;color:#000}
+
+/* GERADOR */
+#gerador{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:#000000dd;
+  justify-content:center;
+  align-items:center;
+}
+#gerador .card{
+  box-shadow:0 0 30px #22c55e;
+}
+</style>
+</head>
+<body>
+
+<!-- VIDEO FUNDO -->
+<video autoplay muted loop>
+  <source src="bg.mp4" type="video/mp4">
+</video>
+<div class="overlay"></div>
+
+<!-- LOGIN -->
+<div class="card" id="login">
+  <h3>🔑 LOGIN</h3>
+  <input id="keyInput" placeholder="Digite sua KEY">
+  <button onclick="entrar()">ENTRAR</button>
+  <p id="msg"></p>
+</div>
+
+<!-- PAINEL -->
+<div class="card" id="painel" style="display:none">
+  <h3>⚙️ Painel de Funções</h3>
+
+  <div class="funcao"><span>Aim Assist</span><div class="toggle" onclick="tg(this)">OFF</div></div>
+  <div class="funcao"><span>No Recoil</span><div class="toggle" onclick="tg(this)">OFF</div></div>
+  <div class="funcao"><span>HS Boost</span><div class="toggle" onclick="tg(this)">OFF</div></div>
+  <div class="funcao"><span>Aim Lock</span><div class="toggle" onclick="tg(this)">OFF</div></div>
+  <div class="funcao"><span>Precisão X2</span><div class="toggle" onclick="tg(this)">OFF</div></div>
+  <div class="funcao"><span>Scope Speed</span><div class="toggle" onclick="tg(this)">OFF</div></div>
+  <div class="funcao"><span>Anti Shake</span><div class="toggle" onclick="tg(this)">OFF</div></div>
+  <div class="funcao"><span>FPS Boost</span><div class="toggle" onclick="tg(this)">OFF</div></div>
+
+  <p id="tempo" style="margin-top:10px;font-size:13px;color:#a5b4fc"></p>
+</div>
+
+<!-- GERADOR -->
+<div id="gerador">
+  <div class="card">
+    <h3>🔐 Gerar KEY</h3>
+    <button onclick="gerar(1)">KEY 1 DIA</button>
+    <button onclick="gerar(5)">KEY 5 DIAS</button>
+    <button onclick="gerar(7)">KEY 7 DIAS</button>
+    <p id="keyGerada"></p>
+    <button onclick="fechar()">FECHAR</button>
+  </div>
+</div>
+
+<script>
+/* LOGIN */
+function entrar(){
+  let k = keyInput.value;
+  let data = JSON.parse(localStorage.getItem("KEY_DATA"));
+
+  if(!data){
+    msg.innerText="❌ Nenhuma KEY gerada";
+    return;
+  }
+
+  if(k !== data.key){
+    msg.innerText="❌ KEY inválida";
+    return;
+  }
+
+  // PRIMEIRO USO → ATIVA A KEY
+  if(!data.ativada){
+    data.ativada = Date.now();
+    data.expira = data.ativada + data.dias*24*60*60*1000;
+    localStorage.setItem("KEY_DATA", JSON.stringify(data));
+  }
+
+  if(Date.now() > data.expira){
+    msg.innerText="⛔ KEY expirada";
+    return;
+  }
+
+  login.style.display="none";
+  painel.style.display="block";
+  atualizarTempo();
+}
+
+/* TEMPO RESTANTE */
+function atualizarTempo(){
+  let data = JSON.parse(localStorage.getItem("KEY_DATA"));
+  let rest = data.expira - Date.now();
+
+  setInterval(()=>{
+    let r = data.expira - Date.now();
+    if(r <= 0){
+      tempo.innerText="⛔ KEY expirada";
+      return;
+    }
+    let h = Math.floor(r/3600000);
+    let m = Math.floor((r%3600000)/60000);
+    tempo.innerText=`⏳ Tempo restante: ${h}h ${m}m`;
+  },1000);
+}
+
+/* FUNÇÕES */
+function tg(el){
+  el.classList.toggle("on");
+  el.innerText = el.classList.contains("on") ? "ON" : "OFF";
+}
+
+/* GERAR KEY (SEM CONTAR TEMPO) */
+function gerar(dias){
+  let key = "FF-" + Math.random().toString(36).substr(2,10).toUpperCase();
+
+  localStorage.setItem("KEY_DATA", JSON.stringify({
+    key:key,
+    dias:dias,
+    ativada:null,
+    expira:null
+  }));
+
+  keyGerada.innerHTML=`KEY: <b>${key}</b><br>Duração: ${dias} dias`;
+}
+
+function fechar(){
+  gerador.style.display="none";
+}
+
+/* 3 DEDOS */
+document.addEventListener("touchstart", e=>{
+  if(e.touches.length === 3){
+    gerador.style.display="flex";
+  }
+});
+</script>
+
+</body>
+</html>
